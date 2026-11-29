@@ -1,25 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Izin Internet untuk mengakses server ujian -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Izin getar untuk peringatan -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:allowBackup="false"
-        android:label="ExamBrowser CBT"
+        android:icon="@drawable/app_logo"
+        android:roundIcon="@drawable/app_logo"
+        android:label="Yaspi Smart Test"
         android:theme="@style/Theme.AppCompat.NoActionBar"
         android:usesCleartextTraffic="true">
 
-        <!-- resizeableActivity="false" memblokir Split Screen & Floating Window di Android -->
+        <!-- resizeableActivity="false" & supportsPictureInPicture="false" memblokir Split Screen & Floating Window -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:lockTaskMode="if_whitelisted"
             android:resizeableActivity="false"
+            android:supportsPictureInPicture="false"
             android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
