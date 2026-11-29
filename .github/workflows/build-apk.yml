@@ -1,4 +1,4 @@
-name: Build ExamBrowser APK
+name: Build Yaspi Smart Test APK
 
 on:
   push:
@@ -18,19 +18,29 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: 3. Terima Lisensi Android SDK Bawaan
+      - name: 3. Download Logo Yaspi dari Google Drive
+        run: |
+          mkdir -p app/src/main/res/drawable
+          curl -L "https://drive.google.com/uc?export=download&id=1HMpHenFWMNFtG9AC8DkqkIzxbgYqvYB6" -o app/src/main/res/drawable/app_logo.png
+          file app/src/main/res/drawable/app_logo.png
+
+      - name: 4. Generate Keystore Sertifikat Keamanan Rilis
+        run: |
+          keytool -genkey -v -keystore app/yaspi-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias yaspikey -storepass yaspismarttest -keypass yaspismarttest -dname "CN=Yaspi Smart Test, OU=IT, O=Yaspi, L=Bandung, S=Jawa Barat, C=ID"
+
+      - name: 5. Terima Lisensi Android SDK
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: 4. Setup Gradle 8.9 Otomatis
+      - name: 6. Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: 5. Rakitan APK Debug
-        run: gradle assembleDebug
+      - name: 7. Rakitan Release APK Tertandatangani
+        run: gradle assembleRelease
 
-      - name: 6. Upload File APK Siap Download
+      - name: 8. Upload Yaspi Smart Test APK
         uses: actions/upload-artifact@v4
         with:
-          name: ExamBrowser-CBT-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Yaspi-Smart-Test-APK
+          path: app/build/outputs/apk/release/app-release.apk
