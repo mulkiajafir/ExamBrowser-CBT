@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.sekolah.exambrowser">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Izin Internet untuk mengakses server ujian -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -10,7 +9,6 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher"
         android:label="ExamBrowser CBT"
         android:theme="@style/Theme.AppCompat.NoActionBar"
         android:usesCleartextTraffic="true">
