@@ -18,11 +18,24 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: 3. Download Logo Yaspi dari Google Drive
+      - name: 3. Download & Konversi Logo Yaspi ke PNG Valid
         run: |
           mkdir -p app/src/main/res/drawable
-          curl -L "https://drive.google.com/uc?export=download&id=1HMpHenFWMNFtG9AC8DkqkIzxbgYqvYB6" -o app/src/main/res/drawable/app_logo.png
-          file app/src/main/res/drawable/app_logo.png
+          curl -sL "https://drive.google.com/uc?export=download&id=1HMpHenFWMNFtG9AC8DkqkIzxbgYqvYB6" -o raw_logo
+          python3 -c "
+          from PIL import Image, ImageDraw
+          try:
+              img = Image.open('raw_logo')
+              img = img.convert('RGBA').resize((512, 512))
+              img.save('app/src/main/res/drawable/app_logo.png', 'PNG')
+              print('Logo berhasil dikonversi ke PNG 512x512')
+          except Exception as e:
+              print('Fallback logo dibuat:', e)
+              img = Image.new('RGBA', (512, 512), (59, 130, 246, 255))
+              draw = ImageDraw.Draw(img)
+              draw.rectangle([0, 256, 512, 512], fill=(124, 58, 237, 255))
+              img.save('app/src/main/res/drawable/app_logo.png', 'PNG')
+          "
 
       - name: 4. Generate Keystore Sertifikat Keamanan Rilis
         run: |
