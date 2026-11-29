@@ -1,69 +1,46 @@
 name: Build Yaspi Smart Test APK
 
 on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
+push:
+branches: [ main, master ]
+workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: 1. Checkout Kode Proyek
-        uses: actions/checkout@v4
+build:
+runs-on: ubuntu-latest
+steps:
+- name: 1. Checkout Kode Proyek
+uses: actions/checkout@v4
 
-      - name: 2. Setup Java JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
+  - name: 2. Setup Java JDK 17
+    uses: actions/setup-java@v4
+    with:
+      java-version: '17'
+      distribution: 'temurin'
 
-      - name: 3. Siapkan Logo Yaspi PNG Valid (Zero Dependency)
-        run: |
-          mkdir -p app/src/main/res/drawable
-          curl -sL "https://drive.google.com/uc?export=download&id=1HMpHenFWMNFtG9AC8DkqkIzxbgYqvYB6" -o raw_logo || true
-          if file raw_logo | grep -qiE "PNG|JPEG|JPG"; then
-            cp raw_logo app/src/main/res/drawable/app_logo.png
-            echo "Menggunakan file gambar dari Google Drive"
-          else
-            python3 -c "
-          import struct, zlib
-          w, h = 256, 256
-          raw = bytearray()
-          for y in range(h):
-              raw.append(0)
-              t = y / (h - 1)
-              r = int(37 + (124 - 37) * t)
-              g = int(99 + (58 - 99) * t)
-              b = int(235 + (237 - 235) * t)
-              for x in range(w):
-                  raw.extend((r, g, b, 255))
-          def chunk(tag, data):
-              c = tag + data
-              return struct.pack('>I', len(data)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
-          png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(bytes(raw), 6)) + chunk(b'IEND', b'')
-          open('app/src/main/res/drawable/app_logo.png', 'wb').write(png)
-          print('Logo gradasi Biru-Ungu PNG valid berhasil dibuat')
-          "
-          fi
+  - name: 3. Pasang Logo MTs Yaspi ke Resource Android
+    run: |
+      mkdir -p app/src/main/res/drawable
+      rm -f app/src/main/res/drawable/app_logo.xml
+      cp mts.webp app/src/main/res/drawable/mts.webp
 
-      - name: 4. Generate Keystore Sertifikat Keamanan Rilis
-        run: |
-          keytool -genkey -v -keystore app/yaspi-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias yaspikey -storepass yaspismarttest -keypass yaspismarttest -dname "CN=Yaspi Smart Test, OU=IT, O=Yaspi, L=Bandung, S=Jawa Barat, C=ID"
+  - name: 4. Generate Keystore Sertifikat Keamanan Rilis
+    run: |
+      keytool -genkey -v -keystore app/yaspi-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias yaspikey -storepass yaspismarttest -keypass yaspismarttest -dname "CN=Yaspi Smart Test, OU=IT, O=Yaspi, L=Bandung, S=Jawa Barat, C=ID"
 
-      - name: 5. Terima Lisensi Android SDK
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+  - name: 5. Terima Lisensi Android SDK
+    run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: 6. Setup Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+  - name: 6. Setup Gradle 8.9
+    uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: '8.9'
 
-      - name: 7. Rakitan Release APK Tertandatangani
-        run: gradle assembleRelease
+  - name: 7. Rakitan Release APK Tertandatangani
+    run: gradle assembleRelease
 
-      - name: 8. Upload Yaspi Smart Test APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Yaspi-Smart-Test-APK
-          path: app/build/outputs/apk/release/app-release.apk
+  - name: 8. Upload Yaspi Smart Test APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: Yaspi-Smart-Test-APK
+      path: app/build/outputs/apk/release/app-release.apk
