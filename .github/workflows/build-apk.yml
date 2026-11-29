@@ -25,8 +25,7 @@ uses: actions/checkout@v4
       cp mts.webp app/src/main/res/drawable/mts.webp
 
   - name: 4. Generate Keystore Sertifikat Keamanan Rilis
-    run: |
-      keytool -genkey -v -keystore app/yaspi-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias yaspikey -storepass yaspismarttest -keypass yaspismarttest -dname "CN=Yaspi Smart Test, OU=IT, O=Yaspi, L=Bandung, S=Jawa Barat, C=ID"
+    run: keytool -genkey -v -keystore app/yaspi-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias yaspikey -storepass yaspismarttest -keypass yaspismarttest -dname "CN=Yaspi Smart Test, OU=IT, O=Yaspi, L=Bandung, S=Jawa Barat, C=ID"
 
   - name: 5. Terima Lisensi Android SDK
     run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
