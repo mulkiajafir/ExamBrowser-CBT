@@ -18,24 +18,34 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: 3. Download & Konversi Logo Yaspi ke PNG Valid
+      - name: 3. Siapkan Logo Yaspi PNG Valid (Zero Dependency)
         run: |
           mkdir -p app/src/main/res/drawable
-          curl -sL "https://drive.google.com/uc?export=download&id=1HMpHenFWMNFtG9AC8DkqkIzxbgYqvYB6" -o raw_logo
-          python3 -c "
-          from PIL import Image, ImageDraw
-          try:
-              img = Image.open('raw_logo')
-              img = img.convert('RGBA').resize((512, 512))
-              img.save('app/src/main/res/drawable/app_logo.png', 'PNG')
-              print('Logo berhasil dikonversi ke PNG 512x512')
-          except Exception as e:
-              print('Fallback logo dibuat:', e)
-              img = Image.new('RGBA', (512, 512), (59, 130, 246, 255))
-              draw = ImageDraw.Draw(img)
-              draw.rectangle([0, 256, 512, 512], fill=(124, 58, 237, 255))
-              img.save('app/src/main/res/drawable/app_logo.png', 'PNG')
+          curl -sL "https://drive.google.com/uc?export=download&id=1HMpHenFWMNFtG9AC8DkqkIzxbgYqvYB6" -o raw_logo || true
+          if file raw_logo | grep -qiE "PNG|JPEG|JPG"; then
+            cp raw_logo app/src/main/res/drawable/app_logo.png
+            echo "Menggunakan file gambar dari Google Drive"
+          else
+            python3 -c "
+          import struct, zlib
+          w, h = 256, 256
+          raw = bytearray()
+          for y in range(h):
+              raw.append(0)
+              t = y / (h - 1)
+              r = int(37 + (124 - 37) * t)
+              g = int(99 + (58 - 99) * t)
+              b = int(235 + (237 - 235) * t)
+              for x in range(w):
+                  raw.extend((r, g, b, 255))
+          def chunk(tag, data):
+              c = tag + data
+              return struct.pack('>I', len(data)) + c + struct.pack('>I', zlib.crc32(c) & 0xffffffff)
+          png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(bytes(raw), 6)) + chunk(b'IEND', b'')
+          open('app/src/main/res/drawable/app_logo.png', 'wb').write(png)
+          print('Logo gradasi Biru-Ungu PNG valid berhasil dibuat')
           "
+          fi
 
       - name: 4. Generate Keystore Sertifikat Keamanan Rilis
         run: |
