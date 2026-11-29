@@ -9,6 +9,8 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputFilter
 import android.text.InputType
 import android.view.Gravity
@@ -35,10 +37,16 @@ class MainActivity : AppCompatActivity() {
     private lateinit var examLayout: LinearLayout
     private lateinit var webView: WebView
     private lateinit var tvHeaderTitle: TextView
+    private lateinit var tvViolationStatus: TextView
 
     private var isExamActive = false
     private var isExitDialogOpen = false
+    private var isNavigatingPage = false
+    private var isExitingApp = false
+    private var isAppInForeground = true
+    private var violationCount = 0
     private var toneGenerator: ToneGenerator? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private val examUrls = mapOf(
         7 to "https://srv2192285.hstgr.cloud/abt7/",
@@ -50,7 +58,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 1. BLOKIR TOTAL SCREENSHOT (3 JARI, TOMBOL, REKAM LAYAR) DI TINGKAT OS
+        // Blokir screenshot & rekam layar di tingkat OS Android
         window.setFlags(
             WindowManager.LayoutParams.FLAG_SECURE,
             WindowManager.LayoutParams.FLAG_SECURE
@@ -63,7 +71,6 @@ class MainActivity : AppCompatActivity() {
         enableImmersiveFullscreen()
     }
 
-    // Helper membuat latar gradasi Biru - Ungu
     private fun createGradientDrawable(
         startColor: String,
         endColor: String,
@@ -95,11 +102,11 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // ================= LOBBY PILIH KELAS (NUANSA BIRU - UNGU) =================
+        // Lobby pilih kelas dengan nuansa gradasi biru - ungu
         lobbyLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding((28 * density).toInt(), (32 * density).toInt(), (28 * density).toInt(), (32 * density).toInt())
+            setPadding((28 * density).toInt(), (28 * density).toInt(), (28 * density).toInt(), (28 * density).toInt())
             background = createGradientDrawable("#1E3A8A", "#4C1D95")
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -107,29 +114,29 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // Logo Sekolah Yaspi
+        // Logo vektor kontras di bagian atas lobby
         val logoView = ImageView(this).apply {
             setImageResource(R.drawable.app_logo)
-            val size = (96 * density).toInt()
+            val size = (116 * density).toInt()
             layoutParams = LinearLayout.LayoutParams(size, size).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                setMargins(0, 0, 0, (16 * density).toInt())
+                setMargins(0, 0, 0, (14 * density).toInt())
             }
         }
 
         val badge = TextView(this).apply {
-            text = "  SISTEM UJIAN TERKUNCI  "
+            text = "  KEAMANAN PINTAR AKTIF  "
             textSize = 11f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#E0E7FF"))
-            background = createGradientDrawable("#3B82F6", "#8B5CF6", 50f)
+            background = createGradientDrawable("#2563EB", "#7C3AED", 50f)
             setPadding((14 * density).toInt(), (6 * density).toInt(), (14 * density).toInt(), (6 * density).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                setMargins(0, 0, 0, (12 * density).toInt())
+                setMargins(0, 0, 0, (10 * density).toInt())
             }
         }
 
@@ -139,15 +146,15 @@ class MainActivity : AppCompatActivity() {
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, (8 * density).toInt())
+            setPadding(0, 0, 0, (6 * density).toInt())
         }
 
         val subtitle = TextView(this).apply {
-            text = "Silakan pilih kelas Anda untuk masuk ke ruang ujian.\nSistem otomatis mengunci layar, notifikasi, dan screenshot."
-            textSize = 13.5f
+            text = "Pilih kelas untuk memulai ujian.\nMengetik password & pindah soal aman tanpa alarm."
+            textSize = 13f
             setTextColor(Color.parseColor("#C7D2FE"))
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, (32 * density).toInt())
+            setPadding(0, 0, 0, (28 * density).toInt())
         }
 
         lobbyLayout.addView(logoView)
@@ -155,7 +162,6 @@ class MainActivity : AppCompatActivity() {
         lobbyLayout.addView(title)
         lobbyLayout.addView(subtitle)
 
-        // Tombol Kelas 7, 8, 9 dengan Gradasi Biru - Ungu
         val buttonGradients = mapOf(
             7 to Pair("#2563EB", "#6D28D9"),
             8 to Pair("#1D4ED8", "#7C3AED"),
@@ -166,17 +172,17 @@ class MainActivity : AppCompatActivity() {
             val colors = buttonGradients[grade]!!
             val btn = Button(this).apply {
                 text = "MASUK UJIAN KELAS $grade"
-                textSize = 16f
+                textSize = 15.5f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.WHITE)
                 background = createGradientDrawable(colors.first, colors.second, 18f, "#93C5FD")
                 elevation = 8 * density
-                setPadding((24 * density).toInt(), (18 * density).toInt(), (24 * density).toInt(), (18 * density).toInt())
+                setPadding((22 * density).toInt(), (17 * density).toInt(), (22 * density).toInt(), (17 * density).toInt())
                 val params = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    setMargins(0, 0, 0, (16 * density).toInt())
+                    setMargins(0, 0, 0, (14 * density).toInt())
                 }
                 layoutParams = params
                 setOnClickListener { startExam(grade) }
@@ -184,7 +190,7 @@ class MainActivity : AppCompatActivity() {
             lobbyLayout.addView(btn)
         }
 
-        // ================= LAYAR UJIAN AKTIF =================
+        // Layar ujian aktif
         examLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
@@ -194,16 +200,20 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // Header Bar Gradasi Biru - Ungu
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = createGradientDrawable("#1E3A8A", "#5B21B6")
-            setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
+            setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
+        }
+
+        val infoContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
         tvHeaderTitle = TextView(this).apply {
@@ -211,42 +221,50 @@ class MainActivity : AppCompatActivity() {
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
+
+        tvViolationStatus = TextView(this).apply {
+            text = "Aman (0 Pelanggaran)"
+            textSize = 11f
+            setTextColor(Color.parseColor("#6EE7B7"))
+        }
+
+        infoContainer.addView(tvHeaderTitle)
+        infoContainer.addView(tvViolationStatus)
 
         val btnRefresh = Button(this).apply {
             text = "REFRESH"
-            textSize = 12f
+            textSize = 11.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
             background = createGradientDrawable("#0284C7", "#2563EB", 12f, "#7DD3FC")
-            setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
+            setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 0, (10 * density).toInt(), 0) }
+            ).apply { setMargins(0, 0, (8 * density).toInt(), 0) }
             layoutParams = params
             setOnClickListener {
+                markSafeNavigation()
                 webView.reload()
-                Toast.makeText(this@MainActivity, "Menyegarkan halaman ujian...", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "Menyegarkan halaman soal...", Toast.LENGTH_SHORT).show()
             }
         }
 
         val btnExit = Button(this).apply {
             text = "KELUAR"
-            textSize = 12f
+            textSize = 11.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
             background = createGradientDrawable("#DC2626", "#991B1B", 12f, "#FCA5A5")
-            setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
+            setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
             setOnClickListener { showExitDialog() }
         }
 
-        topBar.addView(tvHeaderTitle)
+        topBar.addView(infoContainer)
         topBar.addView(btnRefresh)
         topBar.addView(btnExit)
 
-        // WebView Ujian (Mendukung penuh keyboard untuk input Username & Password)
         webView = WebView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -263,17 +281,28 @@ class MainActivity : AppCompatActivity() {
                 setSupportZoom(false)
                 builtInZoomControls = false
             }
-            // Blokir klik tahan (mencegah salin teks atau buka tab baru)
             setOnLongClickListener { true }
             isLongClickable = false
 
             webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                    super.onPageStarted(view, url, favicon)
+                    // Berpindah soal atau halaman dalam ujian dianggap aman
+                    markSafeNavigation()
+                }
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    markSafeNavigation()
+                }
+
                 override fun shouldOverrideUrlLoading(
                     view: WebView?,
                     request: WebResourceRequest?
                 ): Boolean {
                     val url = request?.url.toString()
                     return if (url.startsWith("https://srv2192285.hstgr.cloud/")) {
+                        markSafeNavigation()
                         false
                     } else {
                         Toast.makeText(this@MainActivity, "Akses halaman luar diblokir!", Toast.LENGTH_SHORT).show()
@@ -292,10 +321,25 @@ class MainActivity : AppCompatActivity() {
         setContentView(rootLayout)
     }
 
+    private fun markSafeNavigation() {
+        isNavigatingPage = true
+        mainHandler.removeCallbacks(resetNavigationRunnable)
+        mainHandler.postDelayed(resetNavigationRunnable, 1500)
+    }
+
+    private val resetNavigationRunnable = Runnable {
+        isNavigatingPage = false
+    }
+
     private fun startExam(grade: Int) {
         val url = examUrls[grade] ?: return
         isExamActive = true
+        isExitingApp = false
+        isAppInForeground = true
+        violationCount = 0
+        updateViolationLabel()
 
+        markSafeNavigation()
         tvHeaderTitle.text = "YASPI TEST • KELAS $grade"
         lobbyLayout.visibility = View.GONE
         examLayout.visibility = View.VISIBLE
@@ -304,11 +348,30 @@ class MainActivity : AppCompatActivity() {
         webView.requestFocus()
         enableImmersiveFullscreen()
 
-        // Mengunci tombol Home, Recent Apps, dan Panel Notifikasi
         try {
             startLockTask()
         } catch (e: Exception) {
             e.printStackTrace()
+        }
+    }
+
+    private fun recordViolation(reason: String) {
+        if (!isExamActive || isExitDialogOpen || isExitingApp || isNavigatingPage) return
+
+        violationCount++
+        updateViolationLabel()
+        toneGenerator?.startTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK, 900)
+        Toast.makeText(this, "PELANGGARAN ($violationCount): $reason", Toast.LENGTH_LONG).show()
+        enableImmersiveFullscreen()
+    }
+
+    private fun updateViolationLabel() {
+        if (violationCount == 0) {
+            tvViolationStatus.text = "Aman (0 Pelanggaran)"
+            tvViolationStatus.setTextColor(Color.parseColor("#6EE7B7"))
+        } else {
+            tvViolationStatus.text = "Terdeteksi: $violationCount Pelanggaran"
+            tvViolationStatus.setTextColor(Color.parseColor("#FCA5A5"))
         }
     }
 
@@ -320,7 +383,6 @@ class MainActivity : AppCompatActivity() {
             textSize = 18f
             setTypeface(null, Typeface.BOLD)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-            // Otomatis mengubah ketikan huruf kecil menjadi KAPITAL
             filters = arrayOf(InputFilter.AllCaps())
         }
 
@@ -332,16 +394,16 @@ class MainActivity : AppCompatActivity() {
 
         AlertDialog.Builder(this)
             .setTitle("Konfirmasi Keluar Ujian")
-            .setMessage("Ketik kata SELESAI untuk keluar dari Yaspi Smart Test:")
+            .setMessage("Ketik kata SELESAI untuk keluar dan menutup aplikasi:")
             .setView(container)
             .setCancelable(false)
             .setPositiveButton("KELUAR") { _, _ ->
-                isExitDialogOpen = false
                 if (input.text.toString().trim() == "SELESAI") {
-                    exitExamSession()
+                    exitAndCloseAppCompletely()
                 } else {
-                    toneGenerator?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 500)
-                    Toast.makeText(this, "Kata kunci salah! Ketik SELESAI", Toast.LENGTH_LONG).show()
+                    isExitDialogOpen = false
+                    toneGenerator?.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 400)
+                    Toast.makeText(this, "Ketik SELESAI dengan tepat untuk keluar", Toast.LENGTH_SHORT).show()
                     enableImmersiveFullscreen()
                 }
             }
@@ -352,46 +414,98 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun exitExamSession() {
+    // Menutup aplikasi sepenuhnya agar tidak muncul lagi saat HP dibuka ulang
+    private fun exitAndCloseAppCompletely() {
+        isExitingApp = true
         isExamActive = false
+        isExitDialogOpen = false
+        mainHandler.removeCallbacksAndMessages(null)
+
         try {
             stopLockTask()
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (_: Exception) {
         }
 
-        webView.loadUrl("about:blank")
-        examLayout.visibility = View.GONE
-        lobbyLayout.visibility = View.VISIBLE
+        try {
+            webView.loadUrl("about:blank")
+            webView.destroy()
+        } catch (_: Exception) {
+        }
+
+        try {
+            toneGenerator?.release()
+            toneGenerator = null
+        } catch (_: Exception) {
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            finishAndRemoveTask()
+        } else {
+            finishAffinity()
+        }
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (isExamActive) {
-            toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP2, 300)
-            Toast.makeText(this, "Tombol Kembali dikunci selama ujian!", Toast.LENGTH_SHORT).show()
+            markSafeNavigation()
+            if (webView.canGoBack()) {
+                webView.goBack()
+            } else {
+                toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP2, 250)
+                Toast.makeText(this, "Tombol Kembali dikunci saat ujian", Toast.LENGTH_SHORT).show()
+            }
         } else {
             super.onBackPressed()
         }
     }
 
-    // Pengecualian Keyboard: Munculnya keyboard tidak memicu alarm,
-    // tetapi menarik panel notifikasi atau berpindah aplikasi tetap memicu alarm & mengunci layar kembali.
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
-            enableImmersiveFullscreen()
-        } else if (isExamActive && !isExitDialogOpen) {
-            toneGenerator?.startTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK, 700)
-            enableImmersiveFullscreen()
+    // Deteksi keluar aplikasi / minimize (tidak terpicu saat muncul keyboard angka/huruf)
+    override fun onStop() {
+        super.onStop()
+        if (isExamActive && !isExitDialogOpen && !isExitingApp && !isNavigatingPage) {
+            isAppInForeground = false
+            recordViolation("Keluar dari aplikasi ujian")
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (isExitingApp) return
+        isAppInForeground = true
+        enableImmersiveFullscreen()
+        if (isExamActive) {
+            try {
+                startLockTask()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    // Fokus jendela hanya memicu pelanggaran bila aplikasi sudah berada di luar foreground
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (isExitingApp) return
+        if (hasFocus) {
+            enableImmersiveFullscreen()
+        } else if (isExamActive && !isExitDialogOpen && !isNavigatingPage && !isAppInForeground) {
+            recordViolation("Panel notifikasi / jendela lain aktif")
+        }
+    }
+
+    // Deteksi layar belah / aplikasi mengambang (multi-window)
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean) {
         super.onMultiWindowModeChanged(isInMultiWindowMode)
-        if (isExamActive && isInMultiWindowMode) {
-            toneGenerator?.startTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK, 1000)
-            Toast.makeText(this, "DILARANG: Layar belah / jendela mengambang diblokir!", Toast.LENGTH_LONG).show()
+        if (!isExitingApp && isExamActive && isInMultiWindowMode) {
+            recordViolation("Layar belah / aplikasi mengambang dilarang")
+        }
+    }
+
+    // Deteksi Picture-in-Picture / jendela mengambang
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode)
+        if (!isExitingApp && isExamActive && isInPictureInPictureMode) {
+            recordViolation("Mode jendela mengambang dilarang")
         }
     }
 
