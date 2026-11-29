@@ -21,13 +21,15 @@ jobs:
       - name: 3. Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: 4. Install Gradle & Build APK
-        run: |
-          gradle wrapper --gradle-version 8.9
-          chmod +x gradlew
-          ./gradlew assembleDebug
+      - name: 4. Setup Gradle 8.9 Otomatis
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-      - name: 5. Upload File APK Siap Download
+      - name: 5. Rakitan APK Debug
+        run: gradle assembleDebug
+
+      - name: 6. Upload File APK Siap Download
         uses: actions/upload-artifact@v4
         with:
           name: ExamBrowser-CBT-APK
