@@ -1,49 +1,47 @@
-name: Build Yaspi Smart Test APK
+name: Build ExamBrowser SMK APK
 
 on:
   push:
+    branches: [ main, master ]
+  pull_request:
     branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: 1. Checkout Kode Proyek
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: 2. Siapkan Folder & Pasang Logo mts.webp
-        run: |
-          mkdir -p app/src/main/res/drawable
-          cp mts.webp app/src/main/res/drawable/mts.webp
-          mkdir -p app/src/main/java/com/yaspi/smarttest
-          if [ -f app/src/main/java/com/sekolah/exambrowser/MainActivity.kt ]; then
-            mv app/src/main/java/com/sekolah/exambrowser/MainActivity.kt app/src/main/java/com/yaspi/smarttest/MainActivity.kt
-          fi
-
-      - name: 3. Setup Java JDK 17
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: 4. Generate Keystore Sertifikat Keamanan Rilis
+      - name: Prepare Drawable Resources (Copy smk.webp)
         run: |
-          keytool -genkey -v -keystore app/yaspi-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias yaspikey -storepass yaspismarttest -keypass yaspismarttest -dname "CN=Yaspi Smart Test, OU=IT, O=Yaspi, L=Bandung, S=Jawa Barat, C=ID"
+          mkdir -p app/src/main/res/drawable
+          if [ -f "smk.webp" ]; then
+            cp smk.webp app/src/main/res/drawable/logo_sekolah.webp
+            echo "Berhasil menyalin smk.webp ke app/src/main/res/drawable/logo_sekolah.webp"
+          else
+            echo "ERROR: File smk.webp tidak ditemukan di root repository!"
+            exit 1
+          fi
 
-      - name: 5. Terima Lisensi Android SDK
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-
-      - name: 6. Setup Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.2'
 
-      - name: 7. Rakitan Release APK Tertandatangani
-        run: gradle assembleRelease
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
 
-      - name: 8. Upload Yaspi Smart Test APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Yaspi-Smart-Test-APK
-          path: app/build/outputs/apk/release/app-release.apk
+          name: ExamBrowser-SMK-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
