@@ -1,0 +1,4 @@
+-keep class com.yaspi.smarttest.** { *; }
+-keepclassmembers class com.yaspi.smarttest.** { *; }
+-dontwarn android.webkit.**
+-dontwarn androidx.appcompat.**
